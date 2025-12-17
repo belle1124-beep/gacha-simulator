@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>抽卡模擬器</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body { font-family: sans-serif; text-align: center; padding: 20px; }
+button { font-size: 20px; padding: 15px; margin: 8px; width: 90%; max-width: 320px; }
+select { font-size: 18px; padding: 8px; margin: 10px; width: 90%; max-width: 320px; }
+
+.modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); }
+.modal-content { background:#fff; margin:15% auto; padding:20px; width:90%; max-width:420px; border-radius:10px; }
+.close { float:right; font-size:22px; cursor:pointer; }
+</style>
+</head>
+
+<body>
+
+<h1>抽卡模擬器</h1>
+
+<select id="poolSelect">
+  <option value="upA">UP 池 A（角色 A）</option>
+  <option value="upB">UP 池 B（角色 B）</option>
+</select>
+
+<button onclick="drawOne()">抽 1 次</button>
+<button onclick="drawTen()">抽 10 次</button>
+
+<div id="modal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="closeModal()">×</span>
+    <div id="modalText"></div>
+  </div>
+</div>
+
+<script>
+const BASE_PROB = 0.03;
+const HARD_PITY = 60;
+
+// 每個卡池各自的狀態
+const poolState = {
+  upA: { pity: 0, ssr: 0 },
+  upB: { pity: 0, ssr: 0 }
+};
+
+function currentPool() {
+  return poolState[document.getElementById("poolSelect").value];
+}
+
+function getSSRProb(pity) {
+  if (pity >= HARD_PITY) return 1;
+  if (pity <= 30) return BASE_PROB;
+  return BASE_PROB + (pity - 30) / (HARD_PITY - 30) * (1 - BASE_PROB);
+}
+
+function drawOnce() {
+  const pool = currentPool();
+  pool.pity++;
+
+  const p = getSSRProb(pool.pity);
+
+  if (Math.random() < p) {
+    pool.ssr++;
+    pool.pity = 0; // ★中 SSR 就重置
+    return "🎉 SSR";
+  }
+  return "沒中";
+}
+
+function drawOne() {
+  showResult([drawOnce()]);
+}
+
+function drawTen() {
+  let results = [];
+  for (let i = 0; i < 10; i++) {
+    results.push(drawOnce());
+  }
+  showResult(results);
+}
+
+function showResult(results) {
+  const pool = currentPool();
+  document.getElementById("modalText").innerHTML =
+    `目前卡池：${document.getElementById("poolSelect").selectedOptions[0].text}<br>
+     距離上次 SSR 抽數：${pool.pity}<br>
+     該池 SSR 總數：${pool.ssr}<br>
+     下一抽 SSR 機率：${(getSSRProb(pool.pity + 1) * 100).toFixed(2)}%<br><br>
+     本次結果：<br>${results.join("<br>")}`;
+
+  document.getElementById("modal").style.display = "block";
+}
+
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+</script>
+
+</body>
+</html>
+
+
